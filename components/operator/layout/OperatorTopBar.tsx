@@ -9,7 +9,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, ClipboardCheck, LayoutDashboard, Monitor, Moon, Shield, Sun, Waves, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, ClipboardCheck, LayoutDashboard, Monitor, Moon, Shield, Sun, Waves, type LucideIcon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { cn } from '@/lib/utils';
@@ -31,6 +31,7 @@ const TABS: TabItem[] = [
   { href: '/operator', label: 'Ringkasan', icon: LayoutDashboard, exact: true },
   { href: '/operator/polder', label: 'Polder', icon: Waves },
   { href: '/operator/rekomendasi', label: 'Rekomendasi', icon: ClipboardCheck },
+  { href: '/operator/validasi', label: 'Validasi', icon: BadgeCheck },
 ];
 
 /** Section tabs in the dashboard's SegmentedControl style, sized for the 32px bar. */
@@ -80,6 +81,8 @@ export function OperatorTopBar() {
   const { theme, setTheme } = useTheme();
   const nowMs = usePlaybackStore((s) => s.nowMs);
   const ThemeIcon = THEME_ICONS[theme];
+  // Validasi memakai arsip dan data live, jadi penanda replay tidak berlaku di sana.
+  const isReplay = usePathname() !== '/operator/validasi';
 
   return (
     <header className="tiling-status-bar shrink-0 gap-2">
@@ -101,8 +104,12 @@ export function OperatorTopBar() {
         <span className="hidden shrink-0 bg-gradient-to-r from-cyan-400 via-blue-400 to-blue-500 bg-clip-text font-heading text-[13px] font-bold tracking-wide text-transparent sm:inline">
           Noah AI
         </span>
-        <div className="h-3.5 w-px shrink-0 bg-white/10" />
-        <ScenarioBanner className="-ml-1.5" />
+        {isReplay && (
+          <>
+            <div className="h-3.5 w-px shrink-0 bg-white/10" />
+            <ScenarioBanner className="-ml-1.5" />
+          </>
+        )}
       </div>
 
       {/* Center: section tabs */}
@@ -110,7 +117,7 @@ export function OperatorTopBar() {
 
       {/* Right: replay clock + controls */}
       <div className="flex shrink-0 items-center gap-1.5">
-        {nowMs !== null && (
+        {isReplay && nowMs !== null && (
           <span className="mr-1 hidden font-mono text-[11px] tabular-nums text-op-fg-2 md:inline" title="Jam replay (WIB), bukan jam sekarang">
             replay {formatWibTime(nowMs)}
           </span>

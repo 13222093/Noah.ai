@@ -8,17 +8,20 @@
 // at all times (top bar), and docks the replay controls at the bottom.
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { PlaybackController } from '@/components/operator/ops/PlaybackController';
 import { PlaybackBar } from '@/components/operator/ops/PlaybackBar';
 import { OperatorTopBar } from './OperatorTopBar';
 
 export function OperatorChrome({ children }: { children: React.ReactNode }) {
+  // Halaman Validasi tidak mengikuti jam replay, jadi kontrolnya disembunyikan.
+  const showPlayback = usePathname() !== '/operator/validasi';
   return (
     <div className="op-charts flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-op-page font-sans text-op-fg">
       <PlaybackController />
       <OperatorTopBar />
       <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
-      <PlaybackBar className="shrink-0" />
+      {showPlayback && <PlaybackBar className="shrink-0" />}
     </div>
   );
 }

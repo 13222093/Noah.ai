@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { alertAt, backtestSeries, formatLead, num, pct, shadowSeries, validation, withGaps } from './index';
+
+describe('data validasi', () => {
+  it('setiap ambang memuat satu lead time per kejadian', () => {
+    for (const a of validation.tma.alerts) {
+      expect(a.lead_min).toHaveLength(a.events);
+      expect(a.lead_min.filter((x) => x !== null)).toHaveLength(a.warned);
+    }
+    expect(alertAt(validation.tma.alert_p).events).toBe(validation.tma.events.length);
+    expect(() => alertAt(0.99)).toThrow();
+  });
+
+  it('kejadian memang mencapai Siaga 3', () => {
+    for (const e of validation.tma.events) expect(e.peak_cm).toBeGreaterThanOrEqual(750);
+  });
+
+  it('shadow mode tidak mengklaim lebih banyak hasil daripada prakiraan', () => {
+    const s = validation.shadow;
+    if (!s) return;
+    expect(s.verified).toBeLessThanOrEqual(s.forecasts);
+    expect(s.chain_ok).toBe(true);
+    expect(shadowSeries(s).every((p, i, a) => i === 0 || p.t > a[i - 1].t)).toBe(true);
+  });
+});
+
+describe('deret grafik', () => {
+  it('memutus garis di celah data', () => {
+    const p = (t: number) => ({ t, obs: 1, pred: 1, band: [0, 2] as [number, number] });
+    const out = withGaps([p(0), p(3_600_000), p(20 * 3_600_000)]);
+    expect(out).toHaveLength(4);
+    expect(out[2].obs).toBeNull();
+  });
+
+  it('berurutan menurut waktu', () => {
+    const s = backtestSeries();
+    expect(s.length).toBeGreaterThan(1000);
+    expect(s.every((x, i) => i === 0 || x.t > s[i - 1].t)).toBe(true);
+  });
+});
+
+describe('format', () => {
+  it('memakai satuan dan koma Indonesia', () => {
+    expect(formatLead(40)).toBe('40 menit');
+    expect(formatLead(60)).toBe('1 jam');
+    expect(formatLead(100)).toBe('1 jam 40 menit');
+    expect(formatLead(null)).toBe('terlewat');
+    expect(pct(0.0096, 1)).toBe('1,0%');
+    expect(num(16.1)).toBe('16,1');
+  });
+});

@@ -1,0 +1,121 @@
+{
+ "image": "/validasi/hand.png",
+ "bounds": [
+  [
+   -6.37264,
+   106.68569
+  ],
+  [
+   -6.07403,
+   106.97319
+  ]
+ ],
+ "classes": [
+  {
+   "id": "k0",
+   "color": "#7dd3fc",
+   "label": "sampai 1 m",
+   "area_share": 0.195,
+   "flooded_share": 0.34
+  },
+  {
+   "id": "k1",
+   "color": "#38a5dc",
+   "label": "1–2 m",
+   "area_share": 0.114,
+   "flooded_share": 0.257
+  },
+  {
+   "id": "k2",
+   "color": "#2a74b0",
+   "label": "2–5 m",
+   "area_share": 0.308,
+   "flooded_share": 0.161
+  },
+  {
+   "id": "k3",
+   "color": "#264b78",
+   "label": "5–10 m",
+   "area_share": 0.199,
+   "flooded_share": 0.148
+  },
+  {
+   "id": "k4",
+   "color": "#1f2c44",
+   "label": "di atas 10 m",
+   "area_share": 0.183,
+   "flooded_share": 0.153
+  }
+ ],
+ "validation": [
+  {
+   "label": "RW di kelas paling rendah tercatat tergenang 1–3 Januari 2020",
+   "value": "34%",
+   "detail": "Rata-rata semua RW 23%."
+  },
+  {
+   "label": "AUC terhadap catatan RW tergenang BPBD",
+   "value": "0,64",
+   "detail": "0,5 setara tebakan acak. Tertinggi di Jakarta Selatan (0,73), terendah di Jakarta Pusat (0,56)."
+  }
+ ],
+ "notes": [
+  "Elevasi Copernicus GLO-30 (30 m), termasuk tinggi bangunan. Peta ini tidak memuat pompa, tanggul, dan saluran, jadi dipakai untuk memilih lokasi yang perlu dicek, bukan untuk peringatan."
+ ],
+ "result": {
+  "rw": 2732,
+  "rw_flooded": 629,
+  "base_rate": 0.23,
+  "auc": 0.635,
+  "auc_ci95": [
+   0.584,
+   0.685
+  ],
+  "auc_elevation": 0.459,
+  "auc_by_river_km2": {
+   "1": 0.623,
+   "5": 0.642,
+   "10": 0.635,
+   "30": 0.607
+  },
+  "auc_by_city": {
+   "Jakarta Barat": 0.656,
+   "Jakarta Pusat": 0.564,
+   "Jakarta Selatan": 0.734,
+   "Jakarta Timur": 0.636,
+   "Jakarta Utara": 0.592
+  },
+  "classes": [
+   {
+    "label": "sampai 1 m",
+    "area_share": 0.195,
+    "rw": 929,
+    "flooded_share": 0.34
+   },
+   {
+    "label": "1–2 m",
+    "area_share": 0.114,
+    "rw": 319,
+    "flooded_share": 0.257
+   },
+   {
+    "label": "2–5 m",
+    "area_share": 0.308,
+    "rw": 840,
+    "flooded_share": 0.161
+   },
+   {
+    "label": "5–10 m",
+    "area_share": 0.199,
+    "rw": 487,
+    "flooded_share": 0.148
+   },
+   {
+    "label": "di atas 10 m",
+    "area_share": 0.183,
+    "rw": 157,
+    "flooded_share": 0.153
+   }
+  ]
+ }
+}
