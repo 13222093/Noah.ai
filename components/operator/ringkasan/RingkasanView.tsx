@@ -2,7 +2,8 @@
 
 // Ringkasan (overview). Map with polders coloured by flood probability and
 // water-level posts coloured by the recorded Siaga status, a ranked polder
-// list, open recommendations and data-source freshness. Everything is read at
+// list, the backtested Manggarai level forecast, open recommendations and
+// data-source freshness. Everything is read at
 // the replay time through lib/ops/hooks; empty data shows honest empty states.
 
 import React from 'react';
@@ -15,6 +16,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { LeadTimeToggle } from '@/components/operator/ops/LeadTimeToggle';
 import type { OpsSnapshot, PolderUnit } from '@/lib/ops/types';
 import { PolderRankList } from './PolderRankList';
+import { LevelForecastCard } from './LevelForecastCard';
 import { RecommendationSummary } from './RecommendationSummary';
 import { ConnectorHealthStrip } from './ConnectorHealthStrip';
 
@@ -71,7 +73,13 @@ export function RingkasanView() {
           </>
         );
       case 'rekomendasi':
-        return <RecsPanel snapshot={snapshot} units={units} />;
+        return (
+          <>
+            <LevelForecastCard />
+            <Divider />
+            <RecsPanel snapshot={snapshot} units={units} />
+          </>
+        );
       case 'konektor':
         return <HealthPanel snapshot={snapshot} />;
       default:
@@ -95,6 +103,8 @@ export function RingkasanView() {
         master={<RingkasanMap snapshot={snapshot} />}
         right={
           <PanelScroll>
+            <LevelForecastCard />
+            <Divider />
             {!isWide && (
               <>
                 <PoldersPanel snapshot={snapshot} />

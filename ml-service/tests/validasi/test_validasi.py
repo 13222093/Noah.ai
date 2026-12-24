@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from validasi import ambil, backtest, hand, peluang, shadow, tma
+from validasi import ambil, backtest, ekspor, hand, peluang, shadow, tma
 
 T0 = pd.Timestamp("2020-01-01 00:00")
 
@@ -104,6 +104,15 @@ def test_aturan_prakiraan_satu_angka():
                          "pred": s.iloc[2:32].to_numpy(dtype=float)})
     r = peluang.point_rule(rows, s)
     assert (r["warned"], r["lead_min"], r["false_episodes"]) == (1, [60], 0)
+
+
+def test_prakiraan_replay_hanya_memuat_jam_replay_dan_urut():
+    t = pd.to_datetime(["2019-12-30 23:30", "2020-01-01 01:00", "2020-01-01 01:30", "2020-01-02 12:30"])
+    oof = pd.DataFrame([{"issued": x, "h": h, "now": 659.0, "pred": 700.4, "lo": 670.0, "hi": 738.0, "p_siaga3": .0812}
+                        for x in t for h in (6, 1)])
+    out = ekspor.replay_block(oof)
+    assert [r[0] for r in out] == ["2020-01-01T01:00", "2020-01-01T01:30"]
+    assert out[0][1] == 659 and out[0][2] == [[1, 700.0, 670.0, 738.0, 0.081], [6, 700.0, 670.0, 738.0, 0.081]]
 
 
 def test_peluang_naik_bersama_prakiraan_dan_tidak_pernah_mutlak():

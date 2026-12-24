@@ -62,6 +62,7 @@ export function PolderRankList({
         <ol className="space-y-1.5 px-2 pb-2">
           {ranked.map((p, i) => {
             const cell = cellFor(p, lead);
+            const blind = p.status?.anomalies.find((a) => a.includes('titik buta'));
             const color = cell ? RISK_META[cell.category].color : NO_DATA_COLOR;
             return (
               <li key={p.unit.id}>
@@ -80,6 +81,11 @@ export function PolderRankList({
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 pl-[22px]">
                     <RiskChip category={cell?.category} />
+                    {blind && (
+                      <span title={blind} className="shrink-0 rounded border border-op-border-strong px-1 py-0.5 text-[9px] font-semibold leading-none text-op-fg-2">
+                        Titik buta
+                      </span>
+                    )}
                     <ProbabilityBars cells={p.nowcast} selected={lead} className="flex-1" />
                   </div>
                   {cell?.reasons[0] && (

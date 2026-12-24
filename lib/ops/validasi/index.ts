@@ -123,10 +123,14 @@ export interface ValidationData {
     high_water: HighWaterScore[];
     reliability: ReliabilityBin[];
     series_h3: [string, number, number, number, number][];
+    /** [dibuat, muka air, [[jam, prakiraan, bawah, atas, peluang Siaga 3], ...]] */
+    replay: [string, number, [number, number, number, number, number][]][];
   };
   shadow: ShadowRun | null;
   hand: HandResult | null;
 }
+
+export const SIAGA3_CM = 750;
 
 export const validation = raw as unknown as ValidationData;
 
@@ -153,6 +157,30 @@ export function withGaps(points: SeriesPoint[], maxGapMs = 2 * 3_600_000): Serie
 
 export function backtestSeries(data: ValidationData = validation): SeriesPoint[] {
   return withGaps(data.tma.series_h3.map(([t, obs, pred, lo, hi]) => ({ t: ms(t), obs, pred, band: [lo, hi] })));
+}
+
+export interface ReplayForecast {
+  issued: number;
+  now_cm: number;
+  steps: { h: number; pred: number; lo: number; hi: number; p: number }[];
+  /** Peluang Siaga 3 tertinggi dalam 6 jam. */
+  p_max: number;
+  state: 'above' | 'alert' | 'quiet';
+}
+
+/** Prakiraan terakhir yang sudah terbit pada jam replay `atMs`; null bila
+ *  belum ada atau sudah lebih dari satu jam. */
+export function replayForecastAt(atMs: number, data: ValidationData = validation): ReplayForecast | null {
+  let row: ValidationData['tma']['replay'][number] | null = null;
+  for (const r of data.tma.replay) {
+    if (ms(r[0]) > atMs) break;
+    row = r;
+  }
+  if (!row || atMs - ms(row[0]) > 3_600_000) return null;
+  const steps = row[2].map(([h, pred, lo, hi, p]) => ({ h, pred, lo, hi, p }));
+  const p_max = Math.max(...steps.map((x) => x.p));
+  const state = row[1] >= SIAGA3_CM ? 'above' : p_max >= data.tma.alert_p ? 'alert' : 'quiet';
+  return { issued: ms(row[0]), now_cm: row[1], steps, p_max, state };
 }
 
 export function shadowSeries(run: ShadowRun): SeriesPoint[] {

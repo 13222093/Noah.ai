@@ -13,10 +13,21 @@ from . import backtest, peluang, shadow, tma
 
 ALERT_P = 0.2
 RULE_CM = 700.0
+REPLAY = ("2019-12-31 00:00", "2020-01-02 12:00")
 
 
 def _r(x, n=1):
     return None if x is None or not np.isfinite(x) else round(float(x), n)
+
+
+def replay_block(oof: pd.DataFrame) -> list[list]:
+    """Prakiraan untuk jam replay di /operator, dari model yang dilatih tanpa
+    blok 31 Des-4 Jan. Tiap baris: [dibuat, muka air, [[h, prakiraan, bawah, atas, peluang], ...]]."""
+    g = oof[(oof["issued"] >= REPLAY[0]) & (oof["issued"] <= REPLAY[1])]
+    return [[t.strftime("%Y-%m-%dT%H:%M"), _r(r["now"].iloc[0], 0),
+             [[int(h), _r(p, 0), _r(lo, 0), _r(hi, 0), _r(q, 3)]
+              for h, p, lo, hi, q in zip(r["h"], r["pred"], r["lo"], r["hi"], r["p_siaga3"])]]
+            for t, r in g.sort_values("h").groupby("issued")]
 
 
 def tma_block(csv: str) -> dict:
@@ -51,7 +62,8 @@ def tma_block(csv: str) -> dict:
     return {"alert_p": ALERT_P, "horizons": horizons, "events": events, "alerts": s["alerts"],
             "level_rule": peluang.level_rule(oof, lv, RULE_CM), "trend_rule": peluang.point_rule(raw[raw["model"] == "tren"], lv),
             "high_water": peluang.high_water(oof),
-            "reliability": s["reliability"], "series_h3": series}
+            "reliability": s["reliability"], "series_h3": series,
+            "replay": replay_block(oof)}
 
 
 def shadow_block(live_csv: str, log: str) -> dict | None:

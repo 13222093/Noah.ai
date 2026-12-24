@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertAt, backtestSeries, formatLead, leadRange, num, pct, shadowSeries, validation, withGaps } from './index';
+import { alertAt, backtestSeries, formatLead, leadRange, num, pct, replayForecastAt, shadowSeries, validation, withGaps } from './index';
 
 describe('data validasi', () => {
   it('setiap ambang memuat satu lead time per kejadian', () => {
@@ -46,6 +46,28 @@ describe('deret grafik', () => {
     const s = backtestSeries();
     expect(s.length).toBeGreaterThan(1000);
     expect(s.every((x, i) => i === 0 || x.t > s[i - 1].t)).toBe(true);
+  });
+});
+
+describe('prakiraan pada jam replay', () => {
+  const at = (hhmm: string, day = '2020-01-01') => replayForecastAt(Date.parse(`${day}T${hhmm}:00+07:00`));
+
+  it('hanya memakai prakiraan yang sudah terbit', () => {
+    const f = at('01:20')!;
+    expect(f.issued).toBe(Date.parse('2020-01-01T01:00:00+07:00'));
+    expect(f.steps.map((x) => x.h)).toEqual([1, 2, 3, 6]);
+    for (const x of f.steps) expect(x.lo <= x.pred && x.pred <= x.hi).toBe(true);
+  });
+
+  it('peringatan pertama muncul 01.00, padam 01.30, lalu menyala lagi 02.00', () => {
+    expect([at('00:30'), at('01:00'), at('01:30'), at('02:00'), at('03:00')].map((f) => f?.state)).toEqual([
+      'quiet', 'alert', 'quiet', 'alert', 'above',
+    ]);
+  });
+
+  it('kosong di luar rentang replay', () => {
+    expect(at('12:00', '2019-12-20')).toBeNull();
+    expect(at('20:00', '2020-01-02')).toBeNull();
   });
 });
 
