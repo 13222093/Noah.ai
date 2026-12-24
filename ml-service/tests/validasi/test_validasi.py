@@ -3,12 +3,13 @@ PYTHONPATH=ml-service python -m pytest ml-service/tests/validasi -q
 """
 
 import json
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from validasi import backtest, hand, peluang, shadow, tma
+from validasi import ambil, backtest, hand, peluang, shadow, tma
 
 T0 = pd.Timestamp("2020-01-01 00:00")
 
@@ -78,6 +79,33 @@ def test_peringatan_dan_alarm_palsu_per_episode():
     assert a["warned"] == 1 and a["lead_min"] == [120] and a["false_episodes"] == 1
 
 
+def test_waktu_lewat_ambang_diinterpolasi_di_antara_dua_pembacaan():
+    s = deret([700, 740, 760, 800])
+    onset = s.index[2]
+    assert peluang.crossing(s, onset, 750) == s.index[1] + pd.Timedelta(minutes=15)
+    assert peluang.crossing(s.iloc[2:], onset, 750) == onset
+
+
+def test_aturan_muka_air_dan_ketepatan_saat_air_tinggi():
+    s = deret([600] * 6 + [710, 760, 800] + [600] * 30)
+    now = s.iloc[:30]
+    oof = pd.DataFrame({"issued": now.index, "h": 1, "now": now.to_numpy(),
+                        "obs": s.iloc[2:32].to_numpy(dtype=float)})
+    oof["pred"], oof["lo"], oof["hi"] = oof["obs"] - 10, oof["obs"] - 20, oof["obs"] - 5
+    r = peluang.level_rule(oof, s, 700)
+    assert (r["warned"], r["lead_min"], r["false_episodes"]) == (1, [30], 0)
+    hw = peluang.high_water(oof)
+    assert hw[0]["n"] == 2 and hw[0]["mae_cm"] == 10 and hw[0]["coverage80"] == 0
+
+
+def test_aturan_prakiraan_satu_angka():
+    s = deret([600] * 6 + [710, 760, 800] + [600] * 30)
+    rows = pd.DataFrame({"issued": s.index[:30], "h": 1, "now": s.iloc[:30].to_numpy(),
+                         "pred": s.iloc[2:32].to_numpy(dtype=float)})
+    r = peluang.point_rule(rows, s)
+    assert (r["warned"], r["lead_min"], r["false_episodes"]) == (1, [60], 0)
+
+
 def test_peluang_naik_bersama_prakiraan_dan_tidak_pernah_mutlak():
     res = {True: np.linspace(-50, 50, 101), False: np.linspace(-5, 5, 101)}
     p = peluang.exceedance(np.array([500.0, 720.0, 750.0, 900.0]), np.array([True] * 4), res, 750)
@@ -118,6 +146,26 @@ def test_hand_tidak_pernah_negatif():
 
 
 # --- shadow mode -------------------------------------------------------------
+
+def baris(nama, cm, mm, jam="22:40"):
+    klik = f"ShowPopup('{nama}','{mm}','9500','8500','7500','-6.2,106.8,{nama},{mm},Status : Normal,122','')"
+    sel = "".join(f"<td>{x}</td>" for x in ("1", nama, "Ciliwung", cm, "", "24/12/2026", jam, ""))
+    return f'<tr id="grid_DXDataRow0" onclick="{klik}">{sel}</tr>'
+
+
+def test_halaman_posko_banjir_dibaca_dalam_mm_dan_utc():
+    now = datetime(2026, 12, 24, 15, 45, tzinfo=timezone.utc)
+    r = ambil.parse("<table>" + baris("Manggarai", "562", "5620") + "</table>", now)
+    assert (r[0]["ext_id"], r[0]["level_mm"], r[0]["siaga3_mm"]) == ("122", 5620, 7500)
+    assert r[0]["ts_utc"] == "2026-12-24T15:40:00+00:00"
+
+
+def test_baris_dengan_satuan_janggal_dilewati_dan_halaman_kosong_gagal():
+    now = datetime(2026, 12, 24, 15, 45, tzinfo=timezone.utc)
+    assert ambil.parse(baris("Manggarai", "562", "562"), now) == []
+    with pytest.raises(ValueError):
+        ambil.parse("<html></html>", now)
+
 
 def test_log_berantai_mendeteksi_perubahan(tmp_path):
     log = tmp_path / "log.jsonl"

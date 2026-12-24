@@ -12,6 +12,7 @@ import {
   alertAt,
   backtestSeries,
   formatLead,
+  leadRange,
   num,
   pct,
   shadowSeries,
@@ -77,7 +78,8 @@ function EventTable() {
     <table className="w-full">
       <thead>
         <tr className="border-b border-white/5">
-          <th className={TH}>Mulai Siaga 3</th>
+          <th className={TH}>Terbaca Siaga 3</th>
+          <th className={cn(TH, 'text-right')}>Perkiraan lewat 750 cm</th>
           <th className={cn(TH, 'text-right')}>Puncak</th>
           <th className={cn(TH, 'text-right')}>Peringatan lebih awal</th>
         </tr>
@@ -86,7 +88,8 @@ function EventTable() {
         {validation.tma.events.map((e) => (
           <tr key={e.onset} className="border-b border-white/5 last:border-0">
             <td className={TD}>{wib(e.onset)}</td>
-            <td className={cn(TD, 'text-right')}>{num(e.peak_cm, 0)} cm</td>
+            <td className={cn(TD, 'text-right text-op-fg-2')}>{e.cross_est.slice(11).replace(':', '.')}</td>
+            <td className={cn(TD, 'text-right whitespace-nowrap')}>{num(e.peak_cm, 0)} cm</td>
             <td className={cn(TD, 'text-right font-semibold')}>{formatLead(e.lead_min)}</td>
           </tr>
         ))}
@@ -103,7 +106,7 @@ function HorizonTable() {
           <th className={TH}>Jarak prakiraan</th>
           <th className={cn(TH, 'text-right')}>Noah</th>
           <th className={cn(TH, 'text-right')}>Tanpa model</th>
-          <th className={cn(TH, 'text-right')}>Masuk interval 80%</th>
+          <th className={cn(TH, 'text-right')}>Masuk rentang 80%</th>
         </tr>
       </thead>
       <tbody>
@@ -186,7 +189,8 @@ export function ValidasiView() {
   const { tma, shadow, hand } = validation;
   const alert = alertAt(tma.alert_p);
   const h3 = tma.horizons.find((h) => h.h === 3)!;
-  const leads = tma.events.map((e) => e.lead_min).filter((x): x is number => x !== null);
+  const high = tma.high_water.find((h) => h.h === 3)!;
+  const rule = tma.level_rule;
 
   return (
     <div className="min-h-full bg-op-page px-3 pb-4 pt-3 text-op-fg sm:px-4">
@@ -205,18 +209,18 @@ export function ValidasiView() {
         <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat
             value={`${alert.warned}/${alert.events}`}
-            label="Kejadian Siaga 3 yang diperingatkan"
+            label="Kejadian Siaga 3 yang didahului peringatan"
             hint={`Peringatan muncul bila peluangnya ≥ ${pct(tma.alert_p)}`}
           />
           <Stat
-            value={`${Math.min(...leads)}–${Math.max(...leads)} mnt`}
+            value={`${leadRange(tma.events.map((e) => e.lead_min))} mnt`}
             label="Peringatan lebih awal"
-            hint="Dihitung sejak peringatan pertama sampai air mencapai 750 cm"
+            hint="Dari peringatan pertama sampai pembacaan pertama di atas 750 cm"
           />
           <Stat
             value={`${alert.false_episodes}`}
             label="Alarm palsu dalam sebulan"
-            hint="Peringatan muncul, air tidak sampai Siaga 3"
+            hint={`Dari ${alert.false_episodes + alert.warned} peringatan. Air tidak sampai Siaga 3`}
           />
           <Stat
             value={`${num(h3.mae_cm)} cm`}
@@ -242,16 +246,30 @@ export function ValidasiView() {
               <EventTable />
               <HorizonTable />
             </div>
+            <div className="mt-3 grid gap-x-4 gap-y-2 border-t border-white/5 pt-3 text-[11px] leading-relaxed text-op-fg-2 md:grid-cols-2">
+              <p>
+                <span className="font-semibold text-op-fg">Dibanding aturan sederhana.</span> Alarm yang menyala begitu
+                muka air mencapai {num(rule.level_cm, 0)} cm menangkap {rule.warned} dari {rule.events} kejadian,{' '}
+                {leadRange(rule.lead_min)} menit lebih awal, dengan {rule.false_episodes} alarm palsu. Sebagai alarm, model
+                ini belum terbukti lebih baik.
+              </p>
+              <p>
+                <span className="font-semibold text-op-fg">Saat air di atas 750 cm.</span> Prakiraan 3 jam meleset
+                rata-rata {num(high.mae_cm)} cm (tanpa model {num(high.mae_persistence_cm)} cm), dan rentang 80% hanya
+                memuat {pct(high.coverage80)} pengamatan. Banjir 1–2 Januari lebih tinggi daripada semua data latihnya.
+              </p>
+            </div>
             <p className="mt-2 text-[10px] leading-relaxed text-op-fg-3">
-              Sumber: arsip tinggi muka air DSDA DKI Jakarta. Data 3–6 Januari 2020 kosong di arsip. Empat kejadian terlalu
-              sedikit untuk menyimpulkan keandalan operasional.
+              Sumber: arsip tinggi muka air DSDA DKI Jakarta, dibaca kira-kira setiap 30 menit, sehingga waktu lewat batas
+              diperkirakan dengan interpolasi. Data kosong dari 3 Januari 05.30 sampai 6 Januari 14.40. Empat kejadian
+              terlalu sedikit untuk menyimpulkan keandalan operasional.
             </p>
           </Panel>
 
           <div className="flex min-w-0 flex-col gap-3 xl:col-span-4">
             {hand && (
               <Panel icon={MapIcon} title="Peta kerentanan genangan (HAND)" chip="Peta statis" bodyClassName="p-0">
-                <div className="h-[340px]">
+                <div className="h-[460px]">
                   <HandMap hand={hand} />
                 </div>
                 <div className="space-y-1.5 p-3">

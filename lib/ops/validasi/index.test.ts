@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertAt, backtestSeries, formatLead, num, pct, shadowSeries, validation, withGaps } from './index';
+import { alertAt, backtestSeries, formatLead, leadRange, num, pct, shadowSeries, validation, withGaps } from './index';
 
 describe('data validasi', () => {
   it('setiap ambang memuat satu lead time per kejadian', () => {
@@ -12,7 +12,17 @@ describe('data validasi', () => {
   });
 
   it('kejadian memang mencapai Siaga 3', () => {
-    for (const e of validation.tma.events) expect(e.peak_cm).toBeGreaterThanOrEqual(750);
+    for (const e of validation.tma.events) {
+      expect(e.peak_cm).toBeGreaterThanOrEqual(750);
+      expect(e.cross_est <= e.onset).toBe(true);
+    }
+  });
+
+  it('memuat pembanding sederhana dan ketepatan saat air tinggi', () => {
+    const { level_rule, high_water, horizons } = validation.tma;
+    expect(level_rule.lead_min).toHaveLength(level_rule.events);
+    expect(high_water.map((x) => x.h)).toEqual(horizons.map((x) => x.h));
+    for (const x of high_water) expect(x.n).toBeLessThan(horizons.find((y) => y.h === x.h)!.n);
   });
 
   it('shadow mode tidak mengklaim lebih banyak hasil daripada prakiraan', () => {
@@ -45,6 +55,8 @@ describe('format', () => {
     expect(formatLead(60)).toBe('1 jam');
     expect(formatLead(100)).toBe('1 jam 40 menit');
     expect(formatLead(null)).toBe('terlewat');
+    expect(leadRange([100, null, 10])).toBe('10–100');
+    expect(leadRange([null])).toBe('–');
     expect(pct(0.0096, 1)).toBe('1,0%');
     expect(num(16.1)).toBe('16,1');
   });

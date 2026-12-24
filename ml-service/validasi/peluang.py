@@ -144,6 +144,44 @@ def alert_episodes(oof: pd.DataFrame, s: pd.Series, p_min: float, max_h: int = 6
             "far": round(len(false) / (len(false) + hits), 2) if hits + len(false) else None}
 
 
+def crossing(s: pd.Series, onset: pd.Timestamp, thr: float = tma.SIAGA3_CM) -> pd.Timestamp:
+    """Perkiraan waktu air melewati ambang, interpolasi lurus antara dua pembacaan.
+
+    Arsip dibaca kira-kira setiap 30 menit, jadi pembacaan pertama di atas
+    ambang bisa tertinggal sampai setengah jam dari kejadian sebenarnya."""
+    before = s.index[s.index < onset]
+    if len(before) == 0:
+        return onset
+    a, va, vb = before[-1], s[before[-1]], s[onset]
+    return a + (onset - a) * float((thr - va) / (vb - va)) if vb > va else onset
+
+
+def level_rule(oof: pd.DataFrame, s: pd.Series, cm: float, max_h: int = 6) -> dict:
+    """Pembanding tanpa model: beri peringatan begitu muka air sudah `cm`."""
+    g = oof[oof["h"] == oof["h"].min()].assign(p_siaga3=lambda d: (d["now"] >= cm).astype(float))
+    r = alert_episodes(g, s, 0.5, max_h)
+    return {"level_cm": cm, **{k: r[k] for k in ("events", "warned", "lead_min", "false_episodes")}}
+
+
+def point_rule(rows: pd.DataFrame, s: pd.Series, thr: float = tma.SIAGA3_CM, max_h: int = 6) -> dict:
+    """Pembanding: beri peringatan bila prakiraan satu angka mencapai ambang."""
+    r = alert_episodes(rows.assign(p_siaga3=(rows["pred"] >= thr).astype(float)), s, 0.5, max_h)
+    return {k: r[k] for k in ("events", "warned", "lead_min", "false_episodes")}
+
+
+def high_water(oof: pd.DataFrame, thr: float = tma.SIAGA3_CM) -> list[dict]:
+    """Ketepatan khusus saat muka air yang terjadi berada di atas ambang.
+
+    Rata-rata sebulan didominasi hari tenang, jadi angka ini dilaporkan terpisah."""
+    out = []
+    for h, g in oof[oof["obs"] >= thr].groupby("h"):
+        out.append({"h": int(h), "n": int(len(g)),
+                    "mae_cm": round(float((g["pred"] - g["obs"]).abs().mean()), 1),
+                    "mae_persistence_cm": round(float((g["now"] - g["obs"]).abs().mean()), 1),
+                    "coverage80": round(float(((g["obs"] >= g["lo"]) & (g["obs"] <= g["hi"])).mean()), 3)})
+    return out
+
+
 def reliability(oof: pd.DataFrame, bins=(0, .05, .1, .2, .35, .5, .75, 1.0)) -> list[dict]:
     o = (oof["obs"] >= tma.SIAGA3_CM).to_numpy()
     p = oof["p_siaga3"].to_numpy()

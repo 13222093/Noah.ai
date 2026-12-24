@@ -12,6 +12,7 @@ import pandas as pd
 from . import backtest, peluang, shadow, tma
 
 ALERT_P = 0.2
+RULE_CM = 700.0
 
 
 def _r(x, n=1):
@@ -20,7 +21,8 @@ def _r(x, n=1):
 
 def tma_block(csv: str) -> dict:
     levels = tma.load_archive(csv)
-    points = pd.DataFrame(backtest.score(backtest.out_of_fold(levels)))
+    raw = backtest.out_of_fold(levels)
+    points = pd.DataFrame(backtest.score(raw))
     oof = peluang.out_of_fold(levels)
     s = peluang.summary(levels, oof)
     h3 = oof[oof["h"] == 3]
@@ -30,10 +32,12 @@ def tma_block(csv: str) -> dict:
     ]
     alert = next(a for a in s["alerts"] if a["p_min"] == ALERT_P)
     lv = levels["manggarai"]
+    cross = [peluang.crossing(lv, a) for a, _ in peluang.onsets(lv)]
     events = [
-        {"onset": a.strftime("%Y-%m-%dT%H:%M"), "peak_cm": _r(lv[(lv.index >= a) & (lv.index <= b)].max()),
+        {"onset": a.strftime("%Y-%m-%dT%H:%M"), "cross_est": c.round("min").strftime("%Y-%m-%dT%H:%M"),
+         "peak_cm": _r(lv[(lv.index >= a) & (lv.index <= b)].max()),
          "lead_min": lead}
-        for (a, b), lead in zip(peluang.onsets(lv), alert["lead_min"])
+        for (a, b), c, lead in zip(peluang.onsets(lv), cross, alert["lead_min"])
     ]
     horizons = []
     for row in s["per_horizon"]:
@@ -45,6 +49,8 @@ def tma_block(csv: str) -> dict:
             "skill": g.loc["ridge", "skill_vs_persistence"],
         })
     return {"alert_p": ALERT_P, "horizons": horizons, "events": events, "alerts": s["alerts"],
+            "level_rule": peluang.level_rule(oof, lv, RULE_CM), "trend_rule": peluang.point_rule(raw[raw["model"] == "tren"], lv),
+            "high_water": peluang.high_water(oof),
             "reliability": s["reliability"], "series_h3": series}
 
 

@@ -22,7 +22,7 @@ export default function HandMap({ hand }: { hand: HandResult }) {
       isFullscreen={isFullscreen}
       onFullscreenToggle={toggle}
       className="h-full w-full rounded-none"
-      center={[-6.21, 106.845]}
+      center={[-6.223, 106.83]}
       zoom={11}
       overlay={
         <div className={cn(MAP_OVERLAY_CARD, 'absolute bottom-4 left-3 z-[1000] w-[196px] px-2.5 py-2')}>

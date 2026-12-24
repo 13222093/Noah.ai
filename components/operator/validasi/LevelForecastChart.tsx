@@ -1,6 +1,6 @@
 'use client';
 
-// TMA teramati, prakiraan 3 jam sebelumnya, dan interval 80%-nya.
+// TMA teramati, prakiraan 3 jam sebelumnya, dan rentang 80%-nya.
 
 import React from 'react';
 import {
@@ -84,7 +84,7 @@ export function LevelForecastChart({
         />
         <Area
           dataKey="band"
-          name="Interval 80%"
+          name="Rentang 80%"
           stroke="none"
           fill={CHART.now}
           fillOpacity={0.2}
@@ -143,7 +143,7 @@ export function ChartKey() {
         <span className="h-0.5 w-4 rounded bg-op-accent" aria-hidden /> Prakiraan 3 jam sebelumnya
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-2.5 w-4 rounded-sm bg-op-accent/25" aria-hidden /> Interval 80%
+        <span className="h-2.5 w-4 rounded-sm bg-op-accent/25" aria-hidden /> Rentang 80%
       </li>
       <li className="text-op-fg-3">Tinggi muka air dalam cm</li>
     </ul>

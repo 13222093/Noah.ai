@@ -21,7 +21,10 @@ export interface HorizonScore {
 }
 
 export interface FloodEvent {
+  /** Pembacaan pertama di atas 750 cm. */
   onset: string;
+  /** Perkiraan waktu air melewati 750 cm, interpolasi antara dua pembacaan. */
+  cross_est: string;
   peak_cm: number;
   lead_min: number | null;
 }
@@ -34,6 +37,27 @@ export interface AlertScore {
   false_episodes: number;
   pod: number;
   far: number;
+}
+
+/** Pembanding tanpa model: peringatan begitu muka air mencapai `level_cm`. */
+export interface LevelRule extends RuleScore {
+  level_cm: number;
+}
+
+export interface RuleScore {
+  events: number;
+  warned: number;
+  lead_min: (number | null)[];
+  false_episodes: number;
+}
+
+/** Ketepatan khusus saat muka air yang terjadi di atas 750 cm. */
+export interface HighWaterScore {
+  h: number;
+  n: number;
+  mae_cm: number;
+  mae_persistence_cm: number;
+  coverage80: number;
 }
 
 export interface ReliabilityBin {
@@ -93,6 +117,10 @@ export interface ValidationData {
     horizons: HorizonScore[];
     events: FloodEvent[];
     alerts: AlertScore[];
+    level_rule: LevelRule;
+    /** Pembanding: tren satu jam terakhir diteruskan sampai mencapai 750 cm. */
+    trend_rule: RuleScore;
+    high_water: HighWaterScore[];
     reliability: ReliabilityBin[];
     series_h3: [string, number, number, number, number][];
   };
@@ -142,6 +170,11 @@ export function alertAt(p: number, data: ValidationData = validation): AlertScor
   if (!a) throw new Error(`ambang ${p} tidak ada di data validasi`);
   return a;
 }
+
+export const leadRange = (leads: (number | null)[]): string => {
+  const x = leads.filter((v): v is number => v !== null);
+  return x.length ? `${Math.min(...x)}–${Math.max(...x)}` : '–';
+};
 
 export function formatLead(min: number | null): string {
   if (min === null) return 'terlewat';
