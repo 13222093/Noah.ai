@@ -1,4 +1,4 @@
-// Hasil validasi (EL4060): backtest TMA Manggarai, peta HAND, shadow mode.
+// Hasil validasi (EL4060): uji beberapa musim, backtest Januari 2020, peta HAND, shadow mode.
 // data.json dibuat oleh `python -m validasi.ekspor` (ml-service/validasi);
 // jangan disunting tangan. Waktu di dalamnya WIB tanpa zona.
 
@@ -111,7 +111,62 @@ export interface HandResult {
   validation: { label: string; value: string; detail: string }[];
 }
 
+/** Hitungan alarm: `useful` = peringatan yang menyala tanpa putus minimal 60 menit sebelum Siaga 3. */
+export interface AlarmCount {
+  events: number;
+  warned: number;
+  useful: number;
+  median_lead_min: number | null;
+  false: number;
+}
+
+export interface CurvePoint {
+  /** Batas yang dipakai: peluang, tinggi muka air (cm), atau jam tren. */
+  at: number;
+  useful: number;
+  false: number;
+}
+
+/** Uji akhir beberapa musim: model dilatih sampai Juni 2023, diuji pada data sesudahnya. */
+export interface SeasonTest {
+  kind: string;
+  alert_p: number;
+  rule_cm: number;
+  train_from: string;
+  from: string;
+  to: string;
+  model: AlarmCount;
+  rule: AlarmCount;
+  seasons: { year: number; events: number; useful: number; false: number; rule_useful: number; rule_false: number }[];
+  horizons: {
+    h: number;
+    n: number;
+    mae_cm: number;
+    mae_persistence_cm: number;
+    coverage80: number;
+    n_high: number;
+    mae_high_cm: number;
+    mae_persistence_high_cm: number;
+    coverage80_high: number;
+  }[];
+  curve: { model: CurvePoint[]; rule: CurvePoint[]; trend: CurvePoint[] };
+  /** Musim 2017/18-2022/23, tempat model dan batasnya dipilih. */
+  selection: { model: AlarmCount; rule: AlarmCount };
+  first_model: AlarmCount & { alert_p: number; horizons: { h: number; mae_cm: number; mae_high_cm: number }[] };
+}
+
+/** Prakiraan untuk jam replay, dari model yang hanya dilatih pada data sebelum banjirnya. */
+export interface ReplayRun {
+  alert_p: number;
+  trained_until: string;
+  /** [dibuat, muka air, [[jam, prakiraan, bawah, atas, peluang Siaga 3], ...]] */
+  rows: [string, number, [number, number, number, number, number][]][];
+}
+
 export interface ValidationData {
+  musim: SeasonTest;
+  replay: ReplayRun;
+  shadow_musim: ShadowRun | null;
   tma: {
     alert_p: number;
     horizons: HorizonScore[];
@@ -123,8 +178,6 @@ export interface ValidationData {
     high_water: HighWaterScore[];
     reliability: ReliabilityBin[];
     series_h3: [string, number, number, number, number][];
-    /** [dibuat, muka air, [[jam, prakiraan, bawah, atas, peluang Siaga 3], ...]] */
-    replay: [string, number, [number, number, number, number, number][]][];
   };
   shadow: ShadowRun | null;
   hand: HandResult | null;
@@ -171,17 +224,24 @@ export interface ReplayForecast {
 /** Prakiraan terakhir yang sudah terbit pada jam replay `atMs`; null bila
  *  belum ada atau sudah lebih dari satu jam. */
 export function replayForecastAt(atMs: number, data: ValidationData = validation): ReplayForecast | null {
-  let row: ValidationData['tma']['replay'][number] | null = null;
-  for (const r of data.tma.replay) {
+  let row: ReplayRun['rows'][number] | null = null;
+  for (const r of data.replay.rows) {
     if (ms(r[0]) > atMs) break;
     row = r;
   }
   if (!row || atMs - ms(row[0]) > 3_600_000) return null;
   const steps = row[2].map(([h, pred, lo, hi, p]) => ({ h, pred, lo, hi, p }));
   const p_max = Math.max(...steps.map((x) => x.p));
-  const state = row[1] >= SIAGA3_CM ? 'above' : p_max >= data.tma.alert_p ? 'alert' : 'quiet';
+  const state = row[1] >= SIAGA3_CM ? 'above' : p_max >= data.replay.alert_p ? 'alert' : 'quiet';
   return { issued: ms(row[0]), now_cm: row[1], steps, p_max, state };
 }
+
+/** Alarm palsu per tahun, dari jumlah selama masa uji akhir. */
+export function perYear(count: number, m: SeasonTest = validation.musim): number {
+  return count / ((ms(`${m.to}T00:00`) - ms(`${m.from}T00:00`)) / (365.25 * 86_400_000));
+}
+
+export const seasonLabel = (year: number) => `${year}/${String(year + 1).slice(2)}`;
 
 export function shadowSeries(run: ShadowRun): SeriesPoint[] {
   const by = new Map<number, SeriesPoint>();

@@ -54,9 +54,14 @@
    "detail": "Rata-rata semua RW 23%."
   },
   {
-   "label": "AUC terhadap catatan RW tergenang BPBD",
+   "label": "AUC terhadap catatan RW tergenang BPBD, Januari 2020",
    "value": "0,64",
    "detail": "0,5 setara tebakan acak. Tertinggi di Jakarta Selatan (0,73), terendah di Jakarta Pusat (0,56)."
+  },
+  {
+   "label": "Diuji lagi pada banjir lain (2018, 2019, dan Februari–Desember 2020)",
+   "value": "0,64",
+   "detail": "860 RW tercatat tergenang di luar Januari 2020. Aturan peta tidak diubah untuk uji ini."
   }
  ],
  "notes": [
@@ -71,19 +76,19 @@
    0.584,
    0.685
   ],
-  "auc_elevation": 0.459,
-  "auc_by_river_km2": {
-   "1": 0.623,
-   "5": 0.642,
-   "10": 0.635,
-   "30": 0.607
-  },
   "auc_by_city": {
    "Jakarta Barat": 0.656,
    "Jakarta Pusat": 0.564,
    "Jakarta Selatan": 0.734,
    "Jakarta Timur": 0.636,
    "Jakarta Utara": 0.592
+  },
+  "auc_elevation": 0.459,
+  "auc_by_river_km2": {
+   "1": 0.623,
+   "5": 0.642,
+   "10": 0.635,
+   "30": 0.607
   },
   "classes": [
    {
@@ -116,6 +121,48 @@
     "rw": 157,
     "flooded_share": 0.153
    }
-  ]
+  ],
+  "lain": {
+   "rw": 2732,
+   "rw_flooded": 860,
+   "base_rate": 0.315,
+   "auc": 0.638,
+   "auc_ci95": [
+    0.592,
+    0.681
+   ],
+   "auc_by_city": {
+    "Jakarta Barat": 0.659,
+    "Jakarta Pusat": 0.582,
+    "Jakarta Selatan": 0.689,
+    "Jakarta Timur": 0.668,
+    "Jakarta Utara": 0.581
+   },
+   "auc_elevation": 0.494,
+   "share_by_class": [
+    0.447,
+    0.386,
+    0.227,
+    0.201,
+    0.21
+   ],
+   "di_luar_januari": {
+    "rw": 2103,
+    "rw_flooded": 440,
+    "base_rate": 0.209,
+    "auc": 0.584,
+    "auc_ci95": [
+     0.539,
+     0.63
+    ],
+    "auc_by_city": {
+     "Jakarta Barat": 0.62,
+     "Jakarta Pusat": 0.584,
+     "Jakarta Selatan": 0.594,
+     "Jakarta Timur": 0.606,
+     "Jakarta Utara": 0.558
+    }
+   }
+  }
  }
 }

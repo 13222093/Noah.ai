@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertAt, backtestSeries, formatLead, leadRange, num, pct, replayForecastAt, shadowSeries, validation, withGaps } from './index';
+import { alertAt, backtestSeries, formatLead, leadRange, num, pct, perYear, replayForecastAt, seasonLabel, shadowSeries, validation, withGaps } from './index';
 
 describe('data validasi', () => {
   it('setiap ambang memuat satu lead time per kejadian', () => {
@@ -26,11 +26,34 @@ describe('data validasi', () => {
   });
 
   it('shadow mode tidak mengklaim lebih banyak hasil daripada prakiraan', () => {
-    const s = validation.shadow;
-    if (!s) return;
-    expect(s.verified).toBeLessThanOrEqual(s.forecasts);
-    expect(s.chain_ok).toBe(true);
-    expect(shadowSeries(s).every((p, i, a) => i === 0 || p.t > a[i - 1].t)).toBe(true);
+    for (const s of [validation.shadow, validation.shadow_musim]) {
+      if (!s) continue;
+      expect(s.verified).toBeLessThanOrEqual(s.forecasts);
+      expect(s.chain_ok).toBe(true);
+      expect(shadowSeries(s).every((p, i, a) => i === 0 || p.t > a[i - 1].t)).toBe(true);
+    }
+  });
+});
+
+describe('uji beberapa musim', () => {
+  const { musim } = validation;
+
+  it('jumlah per musim sama dengan totalnya', () => {
+    const sum = (k: 'events' | 'useful' | 'false' | 'rule_useful' | 'rule_false') => musim.seasons.reduce((a, x) => a + x[k], 0);
+    expect(sum('events')).toBe(musim.model.events);
+    expect([sum('useful'), sum('false')]).toEqual([musim.model.useful, musim.model.false]);
+    expect([sum('rule_useful'), sum('rule_false')]).toEqual([musim.rule.useful, musim.rule.false]);
+  });
+
+  it('batas yang dipilih sebelum uji memang titik yang dilaporkan', () => {
+    expect(musim.curve.model.find((c) => c.at === musim.alert_p)?.useful).toBe(musim.model.useful);
+    expect(musim.curve.rule.find((c) => c.at === musim.rule_cm)?.false).toBe(musim.rule.false);
+    expect(musim.model.events).toBe(musim.rule.events);
+  });
+
+  it('alarm palsu dihitung per tahun', () => {
+    expect(perYear(348)).toBeCloseTo(100, 0);
+    expect(seasonLabel(2023)).toBe('2023/24');
   });
 });
 
@@ -59,10 +82,15 @@ describe('prakiraan pada jam replay', () => {
     for (const x of f.steps) expect(x.lo <= x.pred && x.pred <= x.hi).toBe(true);
   });
 
-  it('peringatan pertama muncul 01.00, padam 01.30, lalu menyala lagi 02.00', () => {
-    expect([at('00:30'), at('01:00'), at('01:30'), at('02:00'), at('03:00')].map((f) => f?.state)).toEqual([
-      'quiet', 'alert', 'quiet', 'alert', 'above',
+  it('peringatan menyala dari 00.30 tanpa putus sampai air melewati 750 cm', () => {
+    expect([at('00:00'), at('00:30'), at('01:00'), at('01:30'), at('02:00'), at('02:30')].map((f) => f?.state)).toEqual([
+      'quiet', 'alert', 'alert', 'alert', 'alert', 'above',
     ]);
+  });
+
+  it('modelnya hanya belajar dari data sebelum banjirnya', () => {
+    expect(validation.replay.trained_until < '2020-01-01').toBe(true);
+    expect(validation.replay.alert_p).toBe(validation.musim.alert_p);
   });
 
   it('kosong di luar rentang replay', () => {

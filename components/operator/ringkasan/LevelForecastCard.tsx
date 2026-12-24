@@ -1,18 +1,19 @@
 'use client';
 
 // Prakiraan muka air Manggarai pada jam replay. Berbeda dari peluang per polder
-// (simulasi), angka di sini hasil model yang diuji di /operator/validasi: model
-// dilatih tanpa blok 31 Des-4 Jan, jadi belum pernah melihat banjir ini.
+// (simulasi), angka di sini hasil model yang diuji di /operator/validasi. Untuk
+// replay, model hanya dilatih pada data sebelum Juli 2019, seperti yang tersedia
+// pada malam banjir itu.
 
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
 import { usePlaybackNow } from '@/lib/ops/playback';
-import { SIAGA3_CM, pct, replayForecastAt, validation, type ReplayForecast } from '@/lib/ops/validasi';
+import { SIAGA3_CM, num, pct, replayForecastAt, validation, type ReplayForecast } from '@/lib/ops/validasi';
 import { formatWibTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
-const LIMIT = pct(validation.tma.alert_p);
-const HIGH_3H = validation.tma.high_water.find((x) => x.h === 3)!;
+const LIMIT = pct(validation.replay.alert_p);
+const HIGH_3H = validation.musim.horizons.find((x) => x.h === 3)!;
 
 const STATE: Record<ReplayForecast['state'], { cls: string; text: (f: ReplayForecast) => string }> = {
   quiet: {
@@ -26,7 +27,7 @@ const STATE: Record<ReplayForecast['state'], { cls: string; text: (f: ReplayFore
   above: {
     cls: 'border-op-siaga-3/40 bg-op-siaga-3/10 text-op-fg',
     text: () =>
-      `Air sudah di atas ${SIAGA3_CM} cm. Pada kondisi ini rentang 3 jam hanya tepat ${pct(HIGH_3H.coverage80)} dalam pengujian.`,
+      `Air sudah di atas ${SIAGA3_CM} cm. Pada kondisi ini prakiraan 3 jam meleset rata-rata ${num(HIGH_3H.mae_high_cm, 0)} cm dalam pengujian.`,
   },
 };
 
@@ -44,7 +45,7 @@ export function LevelForecastCard({ className }: { className?: string }) {
           </p>
         </div>
         <span
-          title="Model dilatih tanpa data 31 Desember sampai 4 Januari, jadi belum pernah melihat banjir ini."
+          title="Model hanya belajar dari data sebelum Juli 2019, jadi belum pernah melihat banjir ini."
           className="inline-flex shrink-0 items-center gap-1 rounded bg-op-accent/15 px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none tracking-wider text-blue-300"
         >
           <BadgeCheck className="h-2.5 w-2.5" aria-hidden />
@@ -65,7 +66,7 @@ export function LevelForecastCard({ className }: { className?: string }) {
                 <p
                   className={cn(
                     'mt-1 text-[11px] font-semibold leading-none tabular-nums',
-                    x.p >= validation.tma.alert_p ? 'text-op-siaga-3' : 'text-op-fg-2',
+                    x.p >= validation.replay.alert_p ? 'text-op-siaga-3' : 'text-op-fg-2',
                   )}
                   title={`Peluang muka air mencapai ${SIAGA3_CM} cm`}
                 >

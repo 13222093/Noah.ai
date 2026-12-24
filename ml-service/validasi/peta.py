@@ -3,7 +3,9 @@ RW yang tercatat tergenang 1-3 Januari 2020 (BPBD DKI Jakarta).
 
 Butuh rasterio dan Pillow. Masukan:
   --dem  berkas .npz berisi `z` (elevasi, m) dan `t` (affine GDAL), dari Copernicus GLO-30
-  --rw   GeoJSON poligon RW dengan atribut `kota`, `reported_jan2020`, `flooded_1_3_jan`
+  --rw   GeoJSON poligon RW dengan atribut `kota`, `reported_jan2020`, `flooded_1_3_jan`,
+         dan (opsional) `flooded_lain`: tergenang di luar Januari 2020. Aturan peta dipilih
+         dengan data Januari 2020, jadi `flooded_lain` adalah uji yang terpisah.
 
 RW ditandai tergenang bila sebagian saja wilayahnya kena, jadi yang dinilai
 adalah bagian terendah RW: persentil ke-10 HAND.
@@ -45,6 +47,22 @@ def per_zone(values: np.ndarray, zone: np.ndarray, n: int, q: float) -> np.ndarr
     return np.array([np.percentile(v[i:j], q) if j - i >= 5 else np.nan for i, j in zip(a, b)])
 
 
+def rank_test(flag: np.ndarray, score: np.ndarray, kec: np.ndarray, kota: np.ndarray) -> dict:
+    """AUC, rentang 95% (bootstrap per kecamatan karena RW bertetangga mirip), dan AUC per kota."""
+    rng = np.random.default_rng(0)
+    groups = [np.flatnonzero(kec == k) for k in np.unique(kec)]
+    boot = []
+    for _ in range(1000):
+        i = np.concatenate([groups[g] for g in rng.integers(0, len(groups), len(groups))])
+        if 0 < flag[i].sum() < len(i):
+            boot.append(roc_auc_score(flag[i], score[i]))
+    city = {k.title(): round(float(roc_auc_score(flag[kota == k], score[kota == k])), 3)
+            for k in np.unique(kota) if 0 < flag[kota == k].sum() < (kota == k).sum()}
+    return {"rw": int(len(flag)), "rw_flooded": int(flag.sum()), "base_rate": round(float(flag.mean()), 3),
+            "auc": round(float(roc_auc_score(flag, score)), 3),
+            "auc_ci95": [round(float(x), 3) for x in np.percentile(boot, [2.5, 97.5])], "auc_by_city": city}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dem", required=True)
@@ -79,23 +97,20 @@ def main() -> None:
     e = per_zone(ground(z), zone, len(rw), 10)
     cls = np.digitize(h, EDGES, right=True)
     zcls = np.where(ok, np.digitize(np.nan_to_num(s), EDGES, right=True), -1)
-    rng = np.random.default_rng(0)
-    ids = np.flatnonzero(ok)
     kec = prop("kecamatan")
-    groups = [ids[kec[ids] == k] for k in np.unique(kec)]
-    boot = []
-    for _ in range(1000):  # bootstrap per kecamatan karena RW bertetangga tidak independen
-        i = np.concatenate([groups[g] for g in rng.integers(0, len(groups), len(groups))])
-        if 0 < flooded[i].sum() < len(i):
-            boot.append(roc_auc_score(flooded[i], -s[i]))
+    base = rank_test(flooded[ok], -s[ok], kec[ok], kota[ok])
     res = {
-        "rw": int(ok.sum()), "rw_flooded": int(flooded[ok].sum()), "base_rate": round(float(flooded[ok].mean()), 3),
-        "auc": auc_by_river[RIVER_KM2], "auc_ci95": [round(float(x), 3) for x in np.percentile(boot, [2.5, 97.5])],
-        "auc_elevation": round(float(roc_auc_score(flooded[ok], -e[ok])), 3), "auc_by_river_km2": auc_by_river,
-        "auc_by_city": {k.title(): round(float(roc_auc_score(flooded[ok & (kota == k)], -s[ok & (kota == k)])), 3) for k in np.unique(kota)},
+        **base, "auc_elevation": round(float(roc_auc_score(flooded[ok], -e[ok])), 3), "auc_by_river_km2": auc_by_river,
         "classes": [{"label": LABELS[k], "area_share": round(float((cls[land] == k).mean()), 3), "rw": int((zcls == k).sum()),
                      "flooded_share": round(float(flooded[zcls == k].mean()), 3) if (zcls == k).any() else None} for k in range(5)],
     }
+    if "flooded_lain" in rw[0]["properties"]:
+        lain = prop("flooded_lain")
+        new = ok & (flooded == 0)
+        res["lain"] = {**rank_test(lain[ok], -s[ok], kec[ok], kota[ok]),
+                       "auc_elevation": round(float(roc_auc_score(lain[ok], -e[ok])), 3),
+                       "share_by_class": [round(float(lain[zcls == k].mean()), 3) for k in range(5)],
+                       "di_luar_januari": rank_test(lain[new], -s[new], kec[new], kota[new])}
     rgba = np.zeros((*z.shape, 4), dtype="uint8")
     for k, c in enumerate(COLORS):
         rgba[land & (cls == k)] = [int(c[i:i + 2], 16) for i in (1, 3, 5)] + [255]
@@ -117,9 +132,11 @@ def main() -> None:
         "validation": [
             {"label": f"RW di kelas paling rendah tercatat tergenang 1–3 Januari 2020", "value": f"{top['flooded_share'] * 100:.0f}%",
              "detail": f"Rata-rata semua RW {res['base_rate'] * 100:.0f}%."},
-            {"label": "AUC terhadap catatan RW tergenang BPBD", "value": koma(res["auc"]),
+            {"label": "AUC terhadap catatan RW tergenang BPBD, Januari 2020", "value": koma(res["auc"]),
              "detail": f"0,5 setara tebakan acak. Tertinggi di {hi} ({koma(res['auc_by_city'][hi])}), terendah di {lo} ({koma(res['auc_by_city'][lo])})."},
-        ],
+        ] + ([{"label": "Diuji lagi pada banjir lain (2018, 2019, dan Februari–Desember 2020)", "value": koma(res["lain"]["auc"]),
+               "detail": f"{res['lain']['rw_flooded']} RW tercatat tergenang di luar Januari 2020. Aturan peta tidak diubah untuk uji ini."}]
+             if "lain" in res else []),
         "notes": ["Elevasi Copernicus GLO-30 (30 m), termasuk tinggi bangunan. Peta ini tidak memuat pompa, tanggul, dan saluran, jadi "
                   "dipakai untuk memilih lokasi yang perlu dicek, bukan untuk peringatan."],
         "result": res,

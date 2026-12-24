@@ -9,25 +9,40 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import backtest, peluang, shadow, tma
+from . import backtest, langsung, peluang, shadow, tma
 
 ALERT_P = 0.2
 RULE_CM = 700.0
-REPLAY = ("2019-12-31 00:00", "2020-01-02 12:00")
 
 
 def _r(x, n=1):
     return None if x is None or not np.isfinite(x) else round(float(x), n)
 
 
-def replay_block(oof: pd.DataFrame) -> list[list]:
-    """Prakiraan untuk jam replay di /operator, dari model yang dilatih tanpa
-    blok 31 Des-4 Jan. Tiap baris: [dibuat, muka air, [[h, prakiraan, bawah, atas, peluang], ...]]."""
-    g = oof[(oof["issued"] >= REPLAY[0]) & (oof["issued"] <= REPLAY[1])]
-    return [[t.strftime("%Y-%m-%dT%H:%M"), _r(r["now"].iloc[0], 0),
-             [[int(h), _r(p, 0), _r(lo, 0), _r(hi, 0), _r(q, 3)]
-              for h, p, lo, hi, q in zip(r["h"], r["pred"], r["lo"], r["hi"], r["p_siaga3"])]]
-            for t, r in g.sort_values("h").groupby("issued")]
+def musim_block(folder: Path) -> dict:
+    """Uji beberapa musim (`musim.py`), diringkas untuk halaman dan laporan."""
+    akhir = json.loads((folder / "musim_akhir.json").read_text(encoding="utf8"))
+    pilih = json.loads((folder / "musim_pilih.json").read_text(encoding="utf8"))[akhir["kind"]]
+    slim = lambda r: {k: r[k] for k in ("events", "warned", "useful", "median_lead_min", "false")}  # noqa: E731
+    at = lambda c, key, v: slim(next(r for r in c if r[key] == v))  # noqa: E731
+    p, old = akhir["p_min"], akhir["shadow_model"]
+    return {
+        "kind": akhir["kind"], "alert_p": p, "rule_cm": RULE_CM, "train_from": "2015-01", "from": akhir["from"][:10],
+        "to": akhir["to"][:10], "model": slim(akhir["model"]), "rule": slim(akhir["rule"]),
+        "seasons": [{"year": int(y), "events": m["events"], "useful": m["useful"], "false": m["false"],
+                     "rule_useful": akhir["rule_season"][y]["useful"], "rule_false": akhir["rule_season"][y]["false"]}
+                    for y, m in akhir["model_season"].items()],
+        "horizons": [{"h": r["h"], "n": r["n"], "mae_cm": r["mae"], "mae_persistence_cm": r["mae_tetap"],
+                      "coverage80": r["cakupan"], "n_high": r["n_tinggi"], "mae_high_cm": r["mae_tinggi"],
+                      "mae_persistence_high_cm": r["mae_tetap_tinggi"], "coverage80_high": r["cakupan_tinggi"]}
+                     for r in akhir["errors"]],
+        "curve": {"model": [{"at": r["p"], "useful": r["useful"], "false": r["false"]} for r in akhir["curve"]["peluang"]],
+                  "rule": [{"at": r["cm"], "useful": r["useful"], "false": r["false"]} for r in akhir["curve"]["tinggi"]],
+                  "trend": [{"at": r["jam"], "useful": r["useful"], "false": r["false"]} for r in akhir["curve"]["tren"]]},
+        "selection": {"model": at(pilih["curve"]["peluang"], "p", p), "rule": at(pilih["curve"]["tinggi"], "cm", RULE_CM)},
+        "first_model": {"alert_p": old["p_min"], **slim(old["model"]),
+                        "horizons": [{"h": r["h"], "mae_cm": r["mae"], "mae_high_cm": r["mae_tinggi"]} for r in old["errors"]]},
+    }
 
 
 def tma_block(csv: str) -> dict:
@@ -62,15 +77,14 @@ def tma_block(csv: str) -> dict:
     return {"alert_p": ALERT_P, "horizons": horizons, "events": events, "alerts": s["alerts"],
             "level_rule": peluang.level_rule(oof, lv, RULE_CM), "trend_rule": peluang.point_rule(raw[raw["model"] == "tren"], lv),
             "high_water": peluang.high_water(oof),
-            "reliability": s["reliability"], "series_h3": series,
-            "replay": replay_block(oof)}
+            "reliability": s["reliability"], "series_h3": series}
 
 
-def shadow_block(live_csv: str, log: str) -> dict | None:
+def shadow_block(live_csv: str, log: str, load=shadow.load_live) -> dict | None:
     p = Path(log)
     if not p.exists():
         return None
-    levels = shadow.load_live(live_csv)
+    levels = load(live_csv)
     d = shadow.verify(p, levels)
     done = d[d["obs_cm"].notna()]
     per_h = []
@@ -102,16 +116,21 @@ def main() -> None:
     ap.add_argument("--archive", default="ml-service/data/tma_2020.xlsx.csv")
     ap.add_argument("--live", default="ml-service/validasi/hasil/shadow_tma.csv")
     ap.add_argument("--log", default="ml-service/validasi/hasil/shadow_prakiraan.jsonl")
+    ap.add_argument("--live-musim", default="ml-service/validasi/hasil/shadow_musim_tma.csv")
+    ap.add_argument("--log-musim", default="ml-service/validasi/hasil/shadow_musim_prakiraan.jsonl")
     ap.add_argument("--hand", default="ml-service/validasi/hasil/hand.json")
     ap.add_argument("--out", default="lib/ops/validasi/data.json")
     a = ap.parse_args()
     hand = Path(a.hand)
-    doc = {"tma": tma_block(a.archive), "shadow": shadow_block(a.live, a.log),
+    hasil = hand.parent
+    doc = {"musim": musim_block(hasil), "replay": json.loads((hasil / "musim_replay.json").read_text(encoding="utf8")),
+           "tma": tma_block(a.archive), "shadow": shadow_block(a.live, a.log),
+           "shadow_musim": shadow_block(a.live_musim, a.log_musim, langsung.load),
            "hand": json.loads(hand.read_text(encoding="utf8")) if hand.exists() else None}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, separators=(",", ":")), encoding="utf8")
-    print(json.dumps({"events": doc["tma"]["events"], "horizons": doc["tma"]["horizons"],
-                      "shadow": {k: v for k, v in (doc["shadow"] or {}).items() if k not in ("obs", "h3")}}, indent=1))
+    brief = lambda b: {k: v for k, v in (b or {}).items() if k not in ("obs", "h3")}  # noqa: E731
+    print(json.dumps({"musim": doc["musim"], "shadow": brief(doc["shadow"]), "shadow_musim": brief(doc["shadow_musim"])}))
 
 
 if __name__ == "__main__":
