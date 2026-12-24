@@ -22,7 +22,7 @@ URL = ("https://poskobanjir.dsdadki.web.id/Pages/GenerateDataTinggiAir.aspx"
        "?IdPintuAir={id}&StartDate={a}&EndDate={b}")
 WAIT_S = 2.0
 # Tiap lokasi punya alat baru dan alat lama. Setelah alat baru terpasang, alat lama
-# beberapa kali membaca 60-90 cm lebih rendah (Depok 2024, Manggarai akhir 2025),
+# sempat membaca 60-85 cm lebih rendah selama beberapa bulan (Depok dan Katulampa, 2024),
 # jadi alat lama hanya dipakai untuk masa sebelum alat baru mulai mencatat.
 STATION_IDS = {"manggarai": (157, 122), "depok": (156, 118), "katulampa": (151, 116)}
 RANGE_CM = {"manggarai": (300.0, 1200.0), "depok": (0.0, 700.0), "katulampa": (-50.0, 400.0)}

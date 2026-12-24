@@ -1,0 +1,217 @@
+{
+ "pemilihan_sejak_mulai": {
+  "p": 0.075,
+  "useful": 47,
+  "false": 133
+ },
+ "palsu": {
+  "model": {
+   "sejak_berakhir": 154,
+   "sejak_mulai": 183,
+   "tanpa_jeda": 160,
+   "jam": 484
+  },
+  "aturan": {
+   "sejak_berakhir": 145,
+   "sejak_mulai": 152,
+   "tanpa_jeda": 177,
+   "jam": 740
+  }
+ },
+ "palsu_model_puncak_12_jam": {
+  "n": 154,
+  "min_700": 129,
+  "min_740": 22
+ },
+ "tiap_10_menit": {
+  "model": {
+   "events": 66,
+   "warned": 62,
+   "useful": 50,
+   "median_lead_min": 235,
+   "false": 157
+  },
+  "aturan": {
+   "events": 66,
+   "warned": 65,
+   "useful": 50,
+   "median_lead_min": 95,
+   "false": 147
+  },
+  "aturan_730": {
+   "events": 66,
+   "warned": 56,
+   "useful": 19,
+   "median_lead_min": 40,
+   "false": 47
+  }
+ },
+ "tanpa_gangguan_sensor": {
+  "dibuang": [
+   "2023-11-05T06:00:00",
+   "2024-01-27T13:00:00",
+   "2026-05-25T08:55:00"
+  ],
+  "model": {
+   "events": 63,
+   "warned": 60,
+   "useful": 49,
+   "median_lead_min": 272,
+   "false": 157
+  },
+  "aturan": {
+   "events": 63,
+   "warned": 59,
+   "useful": 45,
+   "median_lead_min": 90,
+   "false": 147
+  }
+ },
+ "selisih": {
+  "batas_uji": {
+   "useful": 2,
+   "useful_ci": [
+    -5,
+    9
+   ],
+   "false": 9,
+   "false_ci": [
+    -7,
+    25
+   ]
+  },
+  "20_vs_730": {
+   "useful": 26,
+   "useful_ci": [
+    14,
+    39
+   ],
+   "false": 3,
+   "false_ci": [
+    -11,
+    17
+   ]
+  },
+  "20_vs_tren1": {
+   "useful": 13,
+   "useful_ci": [
+    2,
+    25
+   ],
+   "false": -4,
+   "false_ci": [
+    -20,
+    12
+   ]
+  }
+ },
+ "kalibrasi": [
+  {
+   "dari": 0,
+   "sampai": 0.01,
+   "n": 223530,
+   "peluang": 0.001,
+   "terjadi": 0.001
+  },
+  {
+   "dari": 0.01,
+   "sampai": 0.05,
+   "n": 9835,
+   "peluang": 0.021,
+   "terjadi": 0.02
+  },
+  {
+   "dari": 0.05,
+   "sampai": 0.1,
+   "n": 1712,
+   "peluang": 0.069,
+   "terjadi": 0.087
+  },
+  {
+   "dari": 0.1,
+   "sampai": 0.2,
+   "n": 1040,
+   "peluang": 0.139,
+   "terjadi": 0.169
+  },
+  {
+   "dari": 0.2,
+   "sampai": 0.4,
+   "n": 430,
+   "peluang": 0.276,
+   "terjadi": 0.36
+  },
+  {
+   "dari": 0.4,
+   "sampai": 0.75,
+   "n": 264,
+   "peluang": 0.576,
+   "terjadi": 0.674
+  },
+  {
+   "dari": 0.75,
+   "sampai": 1,
+   "n": 418,
+   "peluang": 0.889,
+   "terjadi": 0.799
+  }
+ ],
+ "mae_saat_sudah_siaga3": [
+  {
+   "model": "akhir",
+   "h": 1,
+   "n": 935,
+   "mae": 6.9,
+   "mae_tetap": 12.0
+  },
+  {
+   "model": "akhir",
+   "h": 2,
+   "n": 933,
+   "mae": 11.5,
+   "mae_tetap": 20.9
+  },
+  {
+   "model": "akhir",
+   "h": 3,
+   "n": 930,
+   "mae": 15.7,
+   "mae_tetap": 29.1
+  },
+  {
+   "model": "akhir",
+   "h": 6,
+   "n": 918,
+   "mae": 23.9,
+   "mae_tetap": 50.4
+  },
+  {
+   "model": "pertama",
+   "h": 1,
+   "n": 935,
+   "mae": 8.6,
+   "mae_tetap": 12.0
+  },
+  {
+   "model": "pertama",
+   "h": 2,
+   "n": 933,
+   "mae": 14.7,
+   "mae_tetap": 20.9
+  },
+  {
+   "model": "pertama",
+   "h": 3,
+   "n": 930,
+   "mae": 20.1,
+   "mae_tetap": 29.1
+  },
+  {
+   "model": "pertama",
+   "h": 6,
+   "n": 918,
+   "mae": 30.2,
+   "mae_tetap": 50.4
+  }
+ ]
+}

@@ -152,7 +152,12 @@ export interface SeasonTest {
   curve: { model: CurvePoint[]; rule: CurvePoint[]; trend: CurvePoint[] };
   /** Musim 2017/18-2022/23, tempat model dan batasnya dipilih. */
   selection: { model: AlarmCount; rule: AlarmCount };
-  first_model: AlarmCount & { alert_p: number; horizons: { h: number; mae_cm: number; mae_high_cm: number }[] };
+  first_model: AlarmCount & {
+    alert_p: number;
+    /** Model pertama pada batas yang alarm palsunya kira-kira sama jarangnya dengan model akhir di 20%. */
+    strict: AlarmCount & { at: number };
+    horizons: { h: number; mae_cm: number; mae_high_cm: number }[];
+  };
 }
 
 /** Prakiraan untuk jam replay, dari model yang hanya dilatih pada data sebelum banjirnya. */

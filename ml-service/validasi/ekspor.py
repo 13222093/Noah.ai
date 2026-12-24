@@ -41,6 +41,7 @@ def musim_block(folder: Path) -> dict:
                   "trend": [{"at": r["jam"], "useful": r["useful"], "false": r["false"]} for r in akhir["curve"]["tren"]]},
         "selection": {"model": at(pilih["curve"]["peluang"], "p", p), "rule": at(pilih["curve"]["tinggi"], "cm", RULE_CM)},
         "first_model": {"alert_p": old["p_min"], **slim(old["model"]),
+                        "strict": {"at": 0.4, **slim(next(r for r in old["curve"]["peluang"] if r["p"] == 0.4))},
                         "horizons": [{"h": r["h"], "mae_cm": r["mae"], "mae_high_cm": r["mae_tinggi"]} for r in old["errors"]]},
     }
 

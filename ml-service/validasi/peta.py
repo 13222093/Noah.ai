@@ -135,7 +135,9 @@ def main() -> None:
             {"label": "AUC terhadap catatan RW tergenang BPBD, Januari 2020", "value": koma(res["auc"]),
              "detail": f"0,5 setara tebakan acak. Tertinggi di {hi} ({koma(res['auc_by_city'][hi])}), terendah di {lo} ({koma(res['auc_by_city'][lo])})."},
         ] + ([{"label": "Diuji lagi pada banjir lain (2018, 2019, dan Februari–Desember 2020)", "value": koma(res["lain"]["auc"]),
-               "detail": f"{res['lain']['rw_flooded']} RW tercatat tergenang di luar Januari 2020. Aturan peta tidak diubah untuk uji ini."}]
+               "detail": f"{res['lain']['rw_flooded']} RW tercatat tergenang di luar Januari 2020, dan "
+                         f"{res['lain']['rw_flooded'] - res['lain']['di_luar_januari']['rw_flooded']} di antaranya juga tergenang pada Januari "
+                         f"2020. Tanpa RW yang sama, nilainya {koma(res['lain']['di_luar_januari']['auc'])}."}]
              if "lain" in res else []),
         "notes": ["Elevasi Copernicus GLO-30 (30 m), termasuk tinggi bangunan. Peta ini tidak memuat pompa, tanggul, dan saluran, jadi "
                   "dipakai untuk memilih lokasi yang perlu dicek, bukan untuk peringatan."],

@@ -50,6 +50,28 @@ def test_alarm_after_event_is_not_false():
     assert musim.judge(on, [(t[12], t[16])])["false"] == 0
 
 
+def test_false_alarm_window_from_end_or_start():
+    t = pd.date_range("2026-12-17", periods=96, freq="30min")
+    on = pd.Series(False, t)
+    ev = [(t[60], t[64])]
+    on.iloc[40:50] = True  # mulai 10 jam sebelum kejadian, berakhir 5,5 jam sebelumnya
+    assert musim.false_alarms(on, ev) == []
+    assert musim.false_alarms(on, ev, from_start=True) == [(t[40], t[49])]
+    on.iloc[70] = True  # tiga jam sesudah kejadian
+    assert musim.false_alarms(on, ev) == []
+    assert musim.false_alarms(on, ev, rest_h=0) == [(t[70], t[70])]
+
+
+def test_week_bootstrap_is_zero_for_identical_alarms():
+    t = pd.date_range("2026-01-05", periods=48 * 28, freq="30min")
+    on = pd.Series(False, t)
+    ev = [(t[300], t[304])]
+    on.iloc[290:300] = True
+    r = musim.judge(on, ev)
+    assert musim.week_bootstrap(r, r, ev, (t[0], t[-1]), n=50) == {
+        "useful": 0, "useful_ci": [0, 0], "false": 0, "false_ci": [0, 0]}
+
+
 def test_pick_respects_false_alarm_limit():
     cv = {"tinggi": [{"cm": 700.0, "false": 5}],
           "peluang": [{"p": .1, "useful": 9, "false": 8}, {"p": .2, "useful": 7, "false": 5},

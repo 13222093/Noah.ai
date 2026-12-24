@@ -16,6 +16,9 @@ Aturan uji ditulis sebelum hasilnya dilihat:
 4. Lead time dihitung dari peringatan yang terus menyala sampai Siaga 3.
 5. Model shadow mode (dilatih pada Januari 2020 saja, batas 20%) ikut diuji
    apa adanya pada musim yang sama.
+
+Tahap `periksa` ditambahkan sesudah uji akhir untuk melihat apakah kesimpulannya
+berubah kalau cara menghitungnya diganti. Hasilnya tidak dipakai untuk memilih apa pun.
 """
 
 from __future__ import annotations
@@ -136,27 +139,38 @@ def judge(on: pd.Series, ev: list[tuple], max_h: float = 6) -> dict:
             st = w.index[off[-1] + 1] if len(off) else w.index[0]
             lead.append(int((a - st).total_seconds() // 60))
         first.append(int((a - w.index[w.to_numpy()][0]).total_seconds() // 60) if w.any() else None)
-    starts = np.array([a.value for a, _ in ev])
-    ends = np.array([(b + span).value for _, b in ev])
-    eps: list[list[pd.Timestamp]] = []
-    for ti in t[on.to_numpy()]:
-        i = np.searchsorted(starts, ti.value, side="right") - 1
-        if i >= 0 and ti.value <= ends[i]:
-            continue  # selama kejadian dan enam jam sesudahnya
-        if eps and ti - eps[-1][1] <= gap:
-            eps[-1][1] = ti
-        else:
-            eps.append([ti, ti])
-    false = []
-    for p, q in eps:
-        j = np.searchsorted(starts, p.value, side="right")
-        if not (j < len(starts) and starts[j] <= (q + span).value):
-            false.append(p)
+    false = [p for p, _ in false_alarms(on, ev, max_h)]
     got = [m for m in lead if m is not None]
     return {"events": len(ev), "warned": len(got), "useful": sum(m >= USEFUL_MIN for m in got),
             "median_lead_min": int(np.median(got)) if got else None,
             "false": len(false), "lead": lead, "lead_first": first,
             "false_start": [f.isoformat() for f in false]}
+
+
+def false_alarms(on: pd.Series, ev: list[tuple], max_h: float = 6, rest_h: float = 6,
+                 from_start: bool = False) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Episode peringatan yang tidak diikuti Siaga 3 dalam `max_h` jam.
+
+    Batas `max_h` dihitung sejak episode berakhir, atau sejak episode mulai kalau
+    `from_start`. Peringatan selama kejadian dan `rest_h` jam sesudahnya dilewati."""
+    span, gap = pd.Timedelta(hours=max_h), pd.Timedelta(hours=3)
+    starts = np.array([a.value for a, _ in ev])
+    ends = np.array([(b + pd.Timedelta(hours=rest_h)).value for _, b in ev])
+    eps: list[list[pd.Timestamp]] = []
+    for ti in on.index[on.to_numpy()]:
+        i = np.searchsorted(starts, ti.value, side="right") - 1
+        if i >= 0 and ti.value <= ends[i]:
+            continue
+        if eps and ti - eps[-1][1] <= gap:
+            eps[-1][1] = ti
+        else:
+            eps.append([ti, ti])
+    out = []
+    for p, q in eps:
+        j = np.searchsorted(starts, p.value, side="right")
+        if not (j < len(starts) and starts[j] <= ((p if from_start else q) + span).value):
+            out.append((p, q))
+    return out
 
 
 def alarm(oof: pd.DataFrame, p_min: float) -> pd.Series:
@@ -222,6 +236,74 @@ def final(folder: str, kind: str, p_min: float) -> tuple[dict, pd.DataFrame]:
     test = np.asarray(x.index >= TEST_FROM)
     oof = forecast(x, y, ~test, test, kind, season(x.index))
     return {"kind": kind, **report(oof, levels["manggarai"], p_min)}, oof
+
+
+def week_bootstrap(a: dict, b: dict, ev: list[tuple], span: tuple, n: int = 5000, seed: int = 1) -> dict:
+    """Selisih a - b beserta rentang 95%, dengan mengambil ulang minggu secara acak."""
+    weeks = pd.period_range(*span, freq="W")
+    at = lambda t: weeks.get_indexer(pd.DatetimeIndex(t).to_period("W"))  # noqa: E731
+    useful = lambda r: np.array([m is not None and m >= USEFUL_MIN for m in r["lead"]], int)  # noqa: E731
+    du = np.bincount(at([e for e, _ in ev]), useful(a) - useful(b), len(weeks))
+    df = (np.bincount(at(a["false_start"]), minlength=len(weeks)) - np.bincount(at(b["false_start"]), minlength=len(weeks)))
+    k = np.random.default_rng(seed).integers(0, len(weeks), (n, len(weeks)))
+    ci = lambda d: [int(round(v)) for v in np.percentile(d[k].sum(1), [2.5, 97.5])]  # noqa: E731
+    return {"useful": int(du.sum()), "useful_ci": ci(du), "false": int(df.sum()), "false_ci": ci(df)}
+
+
+def check(folder: str, csv: str, kind: str, p_min: float) -> dict:
+    """Kepekaan hasil uji akhir terhadap cara menghitung."""
+    levels = arsip.load(folder)
+    s = levels["manggarai"]
+    x, y = table(levels)
+    train = x[np.asarray(x.index < TEST_FROM)]
+    # Batas mana yang terpilih kalau alarm palsu dihitung sejak peringatan mulai?
+    dev = rolling(x, y, kind, list(range(FIRST_DEV_TEST, TEST_FROM.year)))
+    ev_dev = events(s, pd.DatetimeIndex(np.sort(dev["issued"].unique())))
+    early = lambda on, ev: len(false_alarms(on, ev, from_start=True))  # noqa: E731
+    p_alt = pick({"tinggi": [{"cm": RULE_CM, "false": early(level_alarm(dev, RULE_CM), ev_dev)}],
+                  "peluang": [{"p": p, "useful": judge(alarm(dev, p), ev_dev)["useful"], "false": early(alarm(dev, p), ev_dev)}
+                              for p in P_GRID]})
+    fine, _ = table(levels, pd.Timedelta(minutes=10))
+    xs = pd.concat([train, fine[np.asarray(fine.index >= TEST_FROM)]])
+    y = {h: tma.target(levels, xs.index, h) for h in tma.HORIZONS_H}
+    test = np.asarray(xs.index >= TEST_FROM)
+    oof10 = forecast(xs, y, ~test, test, kind, season(xs.index))
+    oof = oof10[oof10["issued"].dt.minute.isin((0, 30))]
+    first = frozen(folder, csv, str(TEST_FROM.date()))
+    ev = events(s, pd.DatetimeIndex(np.sort(oof["issued"].unique())))
+    slim = lambda r: {k: r[k] for k in ("events", "warned", "useful", "median_lead_min", "false")}  # noqa: E731
+    count = lambda on, step_h: {  # noqa: E731
+        "sejak_berakhir": len(false_alarms(on, ev)), "sejak_mulai": len(false_alarms(on, ev, from_start=True)),
+        "tanpa_jeda": len(false_alarms(on, ev, rest_h=0)),
+        "jam": round(sum(int(on[p:q].sum()) for p, q in false_alarms(on, ev)) * step_h)}
+    # Kejadian yang hanya satu atau dua pembacaan melonjak lebih dari 30 cm: kemungkinan gangguan sensor.
+    glitch = [a for a, b in ev if len(s[a:b]) <= 3 and s[a] - s[:a].iloc[-2] > 30]
+    ev_ok = [e for e in ev if e[0] not in glitch]
+    pairs = {"batas_uji": (alarm(oof, p_min), level_alarm(oof, RULE_CM)),
+             "20_vs_730": (alarm(oof, .2), level_alarm(oof, 730)), "20_vs_tren1": (alarm(oof, .2), trend_alarm(oof, 1))}
+    span = (oof["issued"].min(), oof["issued"].max())
+    z = oof[(oof["now"] < tma.SIAGA3_CM) & oof["obs"].notna()]
+    cal = []
+    for lo, hi in ((0, .01), (.01, .05), (.05, .1), (.1, .2), (.2, .4), (.4, .75), (.75, 1.01)):
+        k = z[(z["p_siaga3"] >= lo) & (z["p_siaga3"] < hi)]
+        cal.append({"dari": lo, "sampai": min(hi, 1), "n": len(k), "peluang": round(float(k["p_siaga3"].mean()), 3),
+                    "terjadi": round(float((k["obs"] >= tma.SIAGA3_CM).mean()), 3)})
+    high = []
+    for name, o in (("akhir", oof), ("pertama", first)):
+        for h, k in o[(o["now"] >= tma.SIAGA3_CM) & o["obs"].notna()].groupby("h"):
+            high.append({"model": name, "h": int(h), "n": len(k), "mae": round(float((k["pred"] - k["obs"]).abs().mean()), 1),
+                         "mae_tetap": round(float((k["now"] - k["obs"]).abs().mean()), 1)})
+    top = lambda on: [float(s[p:p + pd.Timedelta(hours=12)].max()) for p, _ in false_alarms(on, ev)]  # noqa: E731
+    puncak = top(alarm(oof, p_min))
+    return {"pemilihan_sejak_mulai": {"p": p_alt, "useful": judge(alarm(oof, p_alt), ev)["useful"], "false": early(alarm(oof, p_alt), ev)},
+            "palsu": {"model": count(alarm(oof, p_min), .5), "aturan": count(level_alarm(oof, RULE_CM), .5)},
+            "palsu_model_puncak_12_jam": {"n": len(puncak), "min_700": sum(v >= 700 for v in puncak), "min_740": sum(v >= 740 for v in puncak)},
+            "tiap_10_menit": {"model": slim(judge(alarm(oof10, p_min), ev)), "aturan": slim(judge(level_alarm(oof10, RULE_CM), ev)),
+                              "aturan_730": slim(judge(level_alarm(oof10, 730), ev))},
+            "tanpa_gangguan_sensor": {"dibuang": [t.isoformat() for t in glitch], "model": slim(judge(alarm(oof, p_min), ev_ok)),
+                                      "aturan": slim(judge(level_alarm(oof, RULE_CM), ev_ok))},
+            "selisih": {k: week_bootstrap(judge(a, ev), judge(b, ev), ev, span) for k, (a, b) in pairs.items()},
+            "kalibrasi": cal, "mae_saat_sudah_siaga3": high}
 
 
 def frozen(folder: str, archive_csv: str, start: str, end: str | None = None) -> pd.DataFrame:
@@ -295,7 +377,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arsip", required=True)
     ap.add_argument("--csv", default="ml-service/data/tma_2020.xlsx.csv")
-    ap.add_argument("--tahap", choices=("pilih", "akhir", "replay"), required=True)
+    ap.add_argument("--tahap", choices=("pilih", "akhir", "replay", "periksa"), required=True)
     ap.add_argument("--model", default="gbm")
     ap.add_argument("--p", type=float, default=0.05)
     ap.add_argument("--out", default="ml-service/validasi/hasil")
@@ -306,6 +388,8 @@ def main() -> None:
         doc = develop(a.arsip)
     elif a.tahap == "replay":
         doc = replay(a.arsip, a.model, a.p)
+    elif a.tahap == "periksa":
+        doc = check(a.arsip, a.csv, a.model, a.p)
     else:
         doc, oof = final(a.arsip, a.model, a.p)
         old = frozen(a.arsip, a.csv, str(TEST_FROM.date()))

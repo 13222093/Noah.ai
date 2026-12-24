@@ -337,10 +337,13 @@ export function ValidasiView() {
                   <span className="font-semibold text-op-fg">Kalau alarm palsu ingin ditekan</span> ke sekitar{' '}
                   {year(quiet.false)} per tahun, Noah masih memperingatkan {quiet.useful} kejadian. Alarm tinggi air{' '}
                   {quietRule.at} cm memperingatkan {quietRule.useful}, dan tren yang diteruskan 1 jam {quietTrend.useful}.
+                  Batas ini baru dibandingkan setelah uji, dan model pertama sama baiknya ({musim.first_model.strict.useful}{' '}
+                  kejadian).
                 </p>
               </div>
               <p className="mt-2 text-[10px] leading-relaxed text-op-fg-3">
-                Sumber: riwayat tinggi muka air Posko Banjir DSDA DKI Jakarta. Model dan batas 5% dipilih dari{' '}
+                Alarm palsu adalah peringatan yang tidak diikuti Siaga 3 sampai 6 jam setelah peringatannya padam. Sumber:
+                riwayat tinggi muka air Posko Banjir DSDA DKI Jakarta. Model dan batas 5% dipilih dari{' '}
                 {musim.selection.model.events} kejadian pada musim 2017/18 sampai 2022/23. Siaga 3 adalah
                 tinggi air di pintu air, jadi belum tentu ada jalan atau rumah yang terendam.
               </p>

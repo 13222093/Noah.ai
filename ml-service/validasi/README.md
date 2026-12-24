@@ -24,6 +24,7 @@ PYTHONPATH=ml-service python -m validasi.arsip --out <arsip>                    
 PYTHONPATH=ml-service python -m validasi.musim --arsip <arsip> --tahap pilih
 PYTHONPATH=ml-service python -m validasi.musim --arsip <arsip> --tahap akhir --model gbm --p 0.05
 PYTHONPATH=ml-service python -m validasi.musim --arsip <arsip> --tahap replay
+PYTHONPATH=ml-service python -m validasi.musim --arsip <arsip> --tahap periksa    # hasil kalau cara menghitungnya diganti
 PYTHONPATH=ml-service python -m validasi.langsung --arsip <arsip> --log <log.jsonl> --tma <tma.csv> --hours 10
 PYTHONPATH=ml-service python -m validasi.ambil --out <tma.csv> --hours 13
 PYTHONPATH=ml-service python -m validasi.shadow --live <tma.csv> --log <log.jsonl> --hours 13
@@ -42,9 +43,11 @@ PYTHONPATH=ml-service python -m pytest ml-service/tests/validasi -q
 
 ## Batas yang perlu diingat
 
-- Pada batas yang ditetapkan sebelum uji akhir (peluang 5%), model hampir sama dengan aturan "muka air sudah 700 cm": 49 berbanding 47 dari 66 kejadian diperingatkan minimal 60 menit, dengan 154 berbanding 145 alarm palsu. Keunggulan model terlihat pada batas yang lebih ketat (`musim.curve`), tetapi perbandingan itu dibaca setelah hasil uji keluar.
+- Pada batas yang ditetapkan sebelum uji akhir (peluang 5%), model hampir sama dengan aturan "muka air sudah 700 cm": 49 berbanding 47 dari 66 kejadian diperingatkan minimal 60 menit, dengan 154 berbanding 145 alarm palsu. Keunggulan model terlihat pada batas yang lebih ketat (`musim.curve`), tetapi perbandingan itu dibaca setelah hasil uji keluar, dan model percobaan pertama sama baiknya di sana (batas 40%: 43 kejadian, 53 alarm palsu).
+- Alarm palsu dihitung sejak peringatan padam. Kalau dihitung sejak peringatan mulai, jumlahnya 183 berbanding 152. Dengan cara itu, tahap pemilihan akan mengambil batas 7,5%, dan hasil uji akhirnya 47 berbanding 47 kejadian dengan 133 berbanding 152 alarm palsu (`hasil/musim_periksa.json`).
+- Pembersihan lonjakan memakai pembacaan berikutnya, yang belum ada saat live. Alarm palsu live bisa sedikit lebih banyak.
 - Uji akhir sudah dipakai sekali. Kalau model atau batasnya diubah, perlu data baru.
-- Alat ukur berganti sekitar akhir 2022–2023. Alat lama di Depok dan Manggarai sempat membaca 60–90 cm lebih rendah, jadi begitu alat baru mencatat, alat lama tidak dipakai lagi. Kejadian 5 November 2023 kemungkinan gangguan sensor (naik 240 cm dalam satu pembacaan), tetapi tetap dihitung.
+- Alat ukur berganti sekitar akhir 2022–2023. Alat lama di Depok dan Katulampa sempat membaca 60–85 cm lebih rendah selama beberapa bulan pada 2024, jadi begitu alat baru mencatat, alat lama tidak dipakai lagi. Kejadian 5 November 2023 kemungkinan gangguan sensor (naik 240 cm dalam satu pembacaan), tetapi tetap dihitung.
 - Model percobaan pertama (Januari 2020 saja) meleset 15,2 cm untuk 3 jam pada masa uji akhir, lebih buruk daripada menganggap air tetap (10,1 cm).
 - Ambang sungai 10 km² pada HAND dipilih setelah membandingkan 1, 5, 10, dan 30 km² pada data yang sama; selisih AUC-nya kecil (0,61–0,64).
 - Data 3–6 Januari 2020 kosong. Pembacaan 28 Januari 12.40–13.30 anjlok sekitar 130 cm lalu melompat balik; penyebabnya belum dipastikan dan memicu satu alarm palsu.
