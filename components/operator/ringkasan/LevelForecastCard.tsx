@@ -27,7 +27,7 @@ const STATE: Record<ReplayForecast['state'], { cls: string; text: (f: ReplayFore
   above: {
     cls: 'border-op-siaga-3/40 bg-op-siaga-3/10 text-op-fg',
     text: () =>
-      `Air sudah di atas ${SIAGA3_CM} cm. Pada kondisi ini prakiraan 3 jam meleset rata-rata ${num(HIGH_3H.mae_high_cm, 0)} cm dalam pengujian.`,
+      `Air sudah di atas ${SIAGA3_CM} cm. Saat banjir, prakiraan 3 jam meleset rata-rata ${num(HIGH_3H.mae_high_cm, 0)} cm, dan pada banjir besar bisa jauh terlalu rendah.`,
   },
 };
 
