@@ -186,7 +186,7 @@ export default function InfoEvakuasiPage() {
             { label: 'Total Lokasi', value: evacuationLocations.length, color: 'text-blue-400', bg: 'bg-blue-500/10', icon: Home },
             { label: 'Slot Tersedia', value: availableSlots, color: 'text-emerald-400', bg: 'bg-emerald-500/10', icon: Users },
             { label: 'Hampir Penuh', value: almostFullCount, color: 'text-amber-400', bg: 'bg-amber-500/10', icon: AlertTriangle },
-            { label: 'Status', value: 'Live', color: 'text-cyan-400', bg: 'bg-cyan-500/10', icon: Clock },
+            { label: 'Status', value: 'Contoh', color: 'text-cyan-400', bg: 'bg-cyan-500/10', icon: Clock },
           ].map((stat) => (
             <div key={stat.label} className={cn('rounded-lg border border-white/5 p-3', stat.bg)}>
               <div className="flex items-center justify-between mb-1">

@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { NavRail } from './NavRail';
 import { StatusBar } from './StatusBar';
 import { HtmlLangSync } from './HtmlLangSync';
+import { SampleDataNotice, hasSampleData } from './SampleDataNotice';
 import { PanelProvider } from '@/components/panels/PanelContext';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -52,10 +53,13 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   // Operator section: draws its own tiling-style top bar (app/operator/layout.tsx)
   const isOperator = pathname === '/operator' || pathname.startsWith('/operator/');
 
+  const showSampleNotice = hasSampleData(pathname);
+
   // Tiling mode, its sub-pages and the operator section: no NavRail/StatusBar
   if (isTilingMode || isTilingSubPage || isOperator) {
     return (
       <SidebarContext.Provider value={{ isCollapsed: true, isDesktop }}>
+        {showSampleNotice && <SampleDataNotice />}
         {children}
         <Toaster />
       </SidebarContext.Provider>
@@ -83,6 +87,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
         {/* Main Content */}
         <main id="main-content" className="cc-main">
+          {showSampleNotice && <SampleDataNotice />}
           {children}
         </main>
       </div>

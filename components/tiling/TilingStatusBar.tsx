@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '@/src/context/LanguageContext';
 import { useMapLayerStore } from '@/lib/mapLayerStore';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { SampleDataChip } from '@/components/layout/SampleDataNotice';
 import { RegionSelector } from './RegionSelector';
 import { cn } from '@/lib/utils';
 
@@ -66,10 +67,7 @@ export function TilingStatusBar() {
           Noah AI
         </span>
         <div className="w-px h-3.5 bg-white/10" />
-        <span className="flex items-center gap-1 text-[9px] text-emerald-400 font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          LIVE
-        </span>
+        <SampleDataChip />
       </div>
 
       {/* Center: Map Layer Toggles */}

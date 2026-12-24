@@ -765,6 +765,11 @@ const en = {
         step3Title: '3. Auto SMS',
         step3Desc: 'When high risk is detected, warning SMS is sent instantly'
     },
+    sampleData: {
+        label: 'Sample data',
+        detail: 'Figures, alerts and news on this page come from the competition version and do not show current conditions.',
+        link: 'Current water levels'
+    },
     riskForecast: {
         title: 'Risk Forecast',
         highestRisk: 'Highest Risk',

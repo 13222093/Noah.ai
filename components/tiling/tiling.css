@@ -38,7 +38,7 @@
   grid-template-columns: 200px 1fr 280px;
   grid-template-rows: 1fr auto;
   gap: 2px;
-  height: calc(100vh - 32px); /* minus TilingStatusBar */
+  height: calc(100vh - 32px - 28px); /* minus TilingStatusBar and SampleDataNotice */
   background: rgba(0, 0, 0, 0.6); /* gap void color */
   overflow: hidden;
 }

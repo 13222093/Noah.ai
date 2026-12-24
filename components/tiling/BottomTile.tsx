@@ -328,8 +328,8 @@ export function BottomTile() {
                       <div>
                         <p className="text-[8px] text-cyan-300 font-medium uppercase leading-tight">Status</p>
                         <p className="text-sm font-bold text-cyan-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                          Live
+                          <span className="w-1.5 h-1.5 bg-amber-400 rounded-full" />
+                          Contoh
                         </p>
                       </div>
                       <Clock size={12} className="text-cyan-400/70" />

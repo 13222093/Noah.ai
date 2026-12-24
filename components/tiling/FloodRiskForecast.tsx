@@ -4,7 +4,8 @@ import React, { useMemo } from 'react';
 import { useDashboardData } from '../tiling/DashboardDataContext';
 import { CCTV_CHANNELS } from '@/lib/constants';
 import { useLanguage } from '@/src/context/LanguageContext';
-import { Brain, TrendingUp, Clock, Zap, Activity } from 'lucide-react';
+import { SampleDataChip } from '@/components/layout/SampleDataNotice';
+import { Brain, TrendingUp, Clock, Zap } from 'lucide-react';
 
 /**
  * Risk formula:
@@ -142,10 +143,7 @@ export function FloodRiskForecast() {
           <TrendingUp size={12} className="text-cyan-400" />
           {t('riskForecast.title')}
         </h3>
-        <span className="text-[9px] text-slate-600 flex items-center gap-1">
-          <Activity size={8} className="text-emerald-500 animate-pulse" />
-          LIVE
-        </span>
+        <SampleDataChip />
       </div>
 
       {/* Highest risk callout */}

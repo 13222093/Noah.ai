@@ -765,6 +765,11 @@ const id = {
         step3Title: '3. SMS Otomatis',
         step3Desc: 'Saat risiko tinggi terdeteksi, SMS peringatan langsung terkirim'
     },
+    sampleData: {
+        label: 'Data contoh',
+        detail: 'Angka, peringatan, dan berita di halaman ini berasal dari versi lomba dan tidak menunjukkan kondisi sekarang.',
+        link: 'Muka air terkini'
+    },
     riskForecast: {
         title: 'Prakiraan Risiko',
         highestRisk: 'Risiko Tertinggi',
