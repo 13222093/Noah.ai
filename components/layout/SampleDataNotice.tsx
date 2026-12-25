@@ -18,13 +18,16 @@ export function hasSampleData(pathname: string): boolean {
   return SAMPLE_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** One-line bar. Its height is shared with tiling.css as --sample-notice-h. */
+/**
+ * One-line bar. Its height is shared with tiling.css as --sample-notice-h.
+ * It is raised and opaque because the map on /flood-map is fixed over the page.
+ */
 export function SampleDataNotice() {
   const { t } = useLanguage();
   return (
     <div
       role="note"
-      className="flex h-[28px] shrink-0 items-center justify-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-3 text-[11px] text-amber-300"
+      className="relative z-10 flex h-[28px] shrink-0 items-center justify-center gap-2 border-b border-amber-500/20 bg-[#1c160b] px-3 text-[11px] text-amber-300"
     >
       <FlaskConical size={12} className="shrink-0" aria-hidden />
       <span className="truncate">
